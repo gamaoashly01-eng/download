@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Compressor — 20 MB Target</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --card: #151821;
+      --card-2: #1c202b;
+      --border: #2a3040;
+      --text: #eef1f7;
+      --muted: #939bb0;
+      --accent: #00e68a;
+      --accent-dark: #00b86e;
+      --warn: #ffb020;
+      --danger: #ff5c5c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #171c28 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      gap: 12px;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(0, 230, 138, 0.12);
+      border: 1px solid rgba(0, 230, 138, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(0, 230, 138, 0.06);
+    }
+
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .dropzone-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input[type="file"] { display: none; }
+
+    .file-info {
+      display: none;
+      margin-top: 18px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-info.visible { display: flex; }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn.active, .preset-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #07170f;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    .btn-danger {
+      background: rgba(255, 92, 92, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(255, 92, 92, 0.35);
+      flex: 0 0 auto;
+      padding: 13px 18px;
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 18px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .progress-wrap.visible { display: block; }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #3df5b0);
+      transition: width 0.2s;
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      background: rgba(0, 230, 138, 0.06);
+      border: 1px solid rgba(0, 230, 138, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .result.visible { display: block; }
+
+    .result-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .result video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 8px;
+      background: #000;
+      margin-bottom: 12px;
+    }
+
+    .note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .top-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .nav-pill:hover {
+      color: var(--text);
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .nav-pill.active {
+      color: #09110d;
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="top-nav">
+      <a href="../indexx.php" class="nav-pill">← Back to Ashly Hub</a>
+      <div class="top-nav-links">
+        <a href="vidoe%20downloader.html" class="nav-pill">⬇ Video Downloader</a>
+        <a href="vidoe%20compressor.html" class="nav-pill active">🗜 Video Compressor</a>
+      </div>
+    </nav>
+    <div class="header">
+      <h1>Video Compressor</h1>
+      <span class="badge">Offline • 20 MB Target</span>
+    </div>
+
+    <label class="dropzone" id="dropzone" for="fileInput">
+      <div class="dropzone-title">Click or drag &amp; drop a video here</div>
+      <div class="dropzone-sub">Supports MP4, MOV, WebM, MKV — processed locally in your browser</div>
+      <input type="file" id="fileInput" accept="video/*" />
+    </label>
+
+    <div class="file-info" id="fileInfo">
+      <div>
+        <div class="file-name" id="fileName">—</div>
+        <div class="file-meta" id="fileMeta">—</div>
+      </div>
+      <button class="preset-btn" id="changeFileBtn" type="button">Change File</button>
+    </div>
+
+    <div class="controls">
+      <div class="field">
+        <label for="targetMb">Target Size (MB)</label>
+        <input type="number" id="targetMb" min="1" max="500" step="1" value="20" />
+      </div>
+      <div class="field">
+        <label for="resolutionSelect">Resolution</label>
+        <select id="resolutionSelect">
+          <option value="auto" selected>Auto (Best for 20 MB)</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fpsSelect">Frame Rate</label>
+        <select id="fpsSelect">
+          <option value="30" selected>30 FPS</option>
+          <option value="24">24 FPS</option>
+          <option value="15">15 FPS (Smaller)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="presets">
+      <button class="preset-btn" data-mb="8" type="button">8 MB (Discord)</button>
+      <button class="preset-btn" data-mb="10" type="button">10 MB</button>
+      <button class="preset-btn active" data-mb="20" type="button">20 MB</button>
+      <button class="preset-btn" data-mb="25" type="button">25 MB (Email)</button>
+      <button class="preset-btn" data-mb="50" type="button">50 MB</button>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="compressBtn" disabled type="button">Compress to 20 MB</button>
+      <button class="btn btn-danger" id="cancelBtn" style="display:none;" type="button">Cancel</button>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-top">
+        <span id="progressText">Preparing...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div class="result-stats">
+        <div>
+          <strong id="resultTitle">Compression Complete</strong>
+          <div class="file-meta" id="resultMeta">—</div>
+        </div>
+        <a id="downloadBtn" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;" download>Download Video</a>
+      </div>
+      <video id="previewVideo" controls></video>
+    </div>
+
+    <p class="note">
+      Note: Compression runs in real time (1x playback speed) directly in your browser using hardware/software encoding so no files are uploaded. Keep this tab open until it finishes.
+    </p>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const fileInfo = document.getElementById("fileInfo");
+    const fileNameEl = document.getElementById("fileName");
+    const fileMetaEl = document.getElementById("fileMeta");
+    const changeFileBtn = document.getElementById("changeFileBtn");
+    const targetMbInput = document.getElementById("targetMb");
+    const resolutionSelect = document.getElementById("resolutionSelect");
+    const fpsSelect = document.getElementById("fpsSelect");
+    const compressBtn = document.getElementById("compressBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressText = document.getElementById("progressText");
+    const progressPct = document.getElementById("progressPct");
+    const barFill = document.getElementById("barFill");
+    const resultBox = document.getElementById("resultBox");
+    const resultMeta = document.getElementById("resultMeta");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const previewVideo = document.getElementById("previewVideo");
+
+    let selectedFile = null;
+    let sourceDuration = 0;
+    let sourceWidth = 0;
+    let sourceHeight = 0;
+    let activeJob = null;
+    let lastObjectUrl = null;
+
+    function formatMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ":" + String(s).padStart(2, "0");
+    }
+
+    function updateCompressButtonLabel() {
+      const mb = Math.max(1, Number(targetMbInput.value) || 20);
+      compressBtn.textContent = `Compress to ${mb} MB`;
+    }
+
+    targetMbInput.addEventListener("input", () => {
+      updateCompressButtonLabel();
+      document.querySelectorAll(".preset-btn[data-mb]").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.mb) === Number(targetMbInput.value));
+      });
+    });
+
+    document.querySelectorAll(".preset-btn[data-mb]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        targetMbInput.value = btn.dataset.mb;
+        targetMbInput.dispatchEvent(new Event("input"));
+      });
+    });
+
+    changeFileBtn.addEventListener("click", () => fileInput.click());
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) {
+        handleFile(fileInput.files[0]);
+      }
+    });
+
+    function handleFile(file) {
+      if (!file.type.startsWith("video/") && !/\.(mp4|mov|webm|mkv|avi)$/i.test(file.name)) {
+        alert("Please select a valid video file.");
+        return;
+      }
+
+      selectedFile = file;
+      resultBox.classList.remove("visible");
+
+      const probeVideo = document.createElement("video");
+      probeVideo.preload = "metadata";
+      const url = URL.createObjectURL(file);
+      probeVideo.src = url;
+
+      probeVideo.onloadedmetadata = () => {
+        sourceDuration = probeVideo.duration || 0;
+        sourceWidth = probeVideo.videoWidth || 1280;
+        sourceHeight = probeVideo.videoHeight || 720;
+        URL.revokeObjectURL(url);
+
+        fileNameEl.textContent = file.name;
+        fileMetaEl.textContent = `Original: ${formatMB(file.size)} • ${sourceWidth}x${sourceHeight} • ${formatTime(sourceDuration)}`;
+        fileInfo.classList.add("visible");
+        compressBtn.disabled = false;
+      };
+
+      probeVideo.onerror = () => {
+        URL.revokeObjectURL(url);
+        alert("Could not read this video format in your browser.");
+      };
+    }
+
+    function pickMimeType() {
+      const candidates = [
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      for (const type of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) {
+          return type;
+        }
+      }
+      return "";
+    }
+
+    function getTargetDimensions(videoBps) {
+      const choice = resolutionSelect.value;
+      let maxH = sourceHeight;
+
+      if (choice === "auto") {
+        if (videoBps < 450000) maxH = 360;
+        else if (videoBps < 950000) maxH = 480;
+        else if (videoBps < 2200000) maxH = 720;
+        else maxH = 1080;
+      } else {
+        maxH = Number(choice);
+      }
+
+      const targetH = Math.min(sourceHeight, maxH);
+      const scale = targetH / sourceHeight;
+      // Ensure even width/height for video encoders
+      const w = Math.max(2, Math.round((sourceWidth * scale) / 2) * 2);
+      const h = Math.max(2, Math.round(targetH / 2) * 2);
+      return { w, h };
+    }
+
+    compressBtn.addEventListener("click", async () => {
+      if (!selectedFile || !sourceDuration) return;
+
+      const targetMB = Math.max(1, Number(targetMbInput.value) || 20);
+      // 6% safety margin for container/keyframe overhead so output stays <= targetMB
+      const targetBytes = targetMB * 1024 * 1024 * 0.94;
+      const totalBps = (targetBytes * 8) / sourceDuration;
+      const audioBps = Math.min(96000, Math.max(48000, Math.floor(totalBps * 0.12)));
+      const videoBps = Math.max(120000, Math.floor(totalBps - audioBps));
+      const fps = Number(fpsSelect.value) || 30;
+      const { w, h } = getTargetDimensions(videoBps);
+      const mimeType = pickMimeType();
+
+      if (!mimeType) {
+        alert("Your browser does not support MediaRecorder video encoding.");
+        return;
+      }
+
+      compressBtn.disabled = true;
+      cancelBtn.style.display = "inline-block";
+      progressWrap.classList.add("visible");
+      resultBox.classList.remove("visible");
+      barFill.style.width = "0%";
+      progressPct.textContent = "0%";
+      progressText.textContent = `Encoding at ${w}x${h} (${Math.round(videoBps / 1000)} kbps)...`;
+
+      const video = document.createElement("video");
+      const srcUrl = URL.createObjectURL(selectedFile);
+      video.src = srcUrl;
+      video.playsInline = true;
+      video.crossOrigin = "anonymous";
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      let audioCtx = null;
+      let recorder = null;
+      let rafId = null;
+      let cancelled = false;
+      const chunks = [];
+
+      const cleanup = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        try { video.pause(); } catch {}
+        URL.revokeObjectURL(srcUrl);
+        if (audioCtx) {
+          try { audioCtx.close(); } catch {}
+        }
+        compressBtn.disabled = false;
+        cancelBtn.style.display = "none";
+        activeJob = null;
+      };
+
+      activeJob = {
+        cancel: () => {
+          cancelled = true;
+          if (recorder && recorder.state !== "inactive") {
+            recorder.stop();
+          }
+          cleanup();
+          progressText.textContent = "Compression cancelled.";
+        }
+      };
+
+      try {
+        await new Promise((resolve, reject) => {
+          video.onloadeddata = resolve;
+          video.onerror = reject;
+        });
+
+        const canvasStream = canvas.captureStream(fps);
+        const tracks = [...canvasStream.getVideoTracks()];
+
+        // Capture audio silently via Web Audio API so it doesn't play aloud
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const source = audioCtx.createMediaElementSource(video);
+          const dest = audioCtx.createMediaStreamDestination();
+          source.connect(dest);
+          const audioTracks = dest.stream.getAudioTracks();
+          if (audioTracks.length > 0) {
+            tracks.push(audioTracks[0]);
+          }
+        } catch (audioErr) {
+          console.warn("Audio capture skipped:", audioErr);
+        }
+
+        const combinedStream = new MediaStream(tracks);
+        recorder = new MediaRecorder(combinedStream, {
+          mimeType,
+          videoBitsPerSecond: videoBps,
+          audioBitsPerSecond: audioBps
+        });
+
+        let recordedBytes = 0;
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            chunks.push(e.data);
+            recordedBytes += e.data.size;
+          }
+        };
+
+        recorder.onstop = () => {
+          if (cancelled) return;
+          const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
+          const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+          const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
+
+          if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
+          lastObjectUrl = URL.createObjectURL(blob);
+
+          previewVideo.src = lastObjectUrl;
+          downloadBtn.href = lastObjectUrl;
+          downloadBtn.download = `${baseName}_compressed_${targetMB}mb.${ext}`;
+
+          const ratio = ((1 - blob.size / selectedFile.size) * 100).toFixed(1);
+          resultMeta.textContent = `Original: ${formatMB(selectedFile.size)} → Compressed: ${formatMB(blob.size)} (${ratio}% smaller)`;
+          resultBox.classList.add("visible");
+          barFill.style.width = "100%";
+          progressPct.textContent = "100%";
+          progressText.textContent = "Done!";
+          cleanup();
+        };
+
+        const drawFrame = () => {
+          if (cancelled || video.paused || video.ended) return;
+          ctx.drawImage(video, 0, 0, w, h);
+
+          const pct = Math.min(99, Math.round((video.currentTime / sourceDuration) * 100));
+          barFill.style.width = pct + "%";
+          progressPct.textContent = pct + "%";
+          progressText.textContent = `Compressing ${formatTime(video.currentTime)} / ${formatTime(sourceDuration)} • ~${formatMB(recordedBytes)}`;
+
+          rafId = requestAnimationFrame(drawFrame);
+        };
+
+        video.onended = () => {
+          if (recorder && recorder.state !== "inactive") {
+            recorder.stop();
+          }
+        };
+
+        recorder.start(500);
+        await video.play();
+        drawFrame();
+      } catch (err) {
+        console.error(err);
+        cleanup();
+        alert("Compression failed: " + (err.message || err));
+      }
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      if (activeJob) activeJob.cancel();
+    });
+  </script>
+</body>
+</html>

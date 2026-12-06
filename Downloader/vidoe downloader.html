@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Video Downloader</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-2: #1b2438;
+      --border: #26324d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      background: rgba(20, 24, 38, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .top-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .nav-pill:hover {
+      color: var(--text);
+      background: var(--card-2);
+      border-color: var(--border);
+    }
+
+    .nav-pill.active {
+      color: #fff;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .status-pill.online .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .status-pill.offline .status-dot {
+      background: var(--red);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      margin-bottom: 18px;
+    }
+
+    .banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      margin-bottom: 18px;
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fff;
+    }
+
+    .server-config {
+      display: none;
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .server-config.show {
+      display: block;
+    }
+
+    .server-config-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .server-config input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .server-config input:focus {
+      border-color: var(--accent);
+    }
+
+    .server-config-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    label.section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .platform-badge {
+      font-size: 0.75rem;
+      text-transform: none;
+      letter-spacing: 0;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      display: none;
+    }
+
+    .platform-badge.show {
+      display: inline-block;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    input[type="url"] {
+      width: 100%;
+      padding: 13px 40px 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="url"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px;
+      display: none;
+    }
+
+    .clear-btn.show {
+      display: block;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #24304a;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: #fff;
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1rem;
+      box-shadow: 0 10px 24px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    /* Preview card */
+    .preview {
+      display: none;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .preview.show {
+      display: flex;
+    }
+
+    .preview img {
+      width: 128px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0b0f19;
+      flex-shrink: 0;
+    }
+
+    .preview-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .preview-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Mode Tabs (Video default vs Audio) */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Format Pills */
+    .format-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .format-pill {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .format-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .format-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #c7d2fe;
+    }
+
+    .format-pill .tag {
+      font-size: 0.7rem;
+      opacity: 0.75;
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
+    .options-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 560px) {
+      .options-row {
+        grid-template-columns: 1fr;
+      }
+      .url-row {
+        flex-wrap: wrap;
+      }
+      .preview {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .preview img {
+        width: 100%;
+        height: 150px;
+      }
+    }
+
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Progress */
+    .progress-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .progress-box.show {
+      display: block;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #0b0f19;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-sub {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    /* History */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      color: var(--text);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-empty {
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-align: center;
+      padding: 14px 0;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .history-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-item-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .fmt-chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+
+    .supported-sites {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="top-nav">
+      <a href="../indexx.php" class="nav-pill">← Back to Ashly Hub</a>
+      <div class="top-nav-links">
+        <a href="vidoe%20downloader.html" class="nav-pill active">⬇ Video Downloader</a>
+        <a href="vidoe%20compressor.html" class="nav-pill">🗜 Video Compressor</a>
+      </div>
+    </nav>
+    <header>
+      <div class="brand">
+        <div class="logo">⬇</div>
+        <div>
+          <h1>Universal Video Downloader</h1>
+          <div class="subtitle">Paste any link &bull; Defaults to Video (MP4) &bull; Convert to MP4, MP3, MP2 &amp; more</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">Checking server...</span>
+        </div>
+        <button id="serverSettingsBtn" class="icon-btn" type="button" title="Configure Backend URL">⚙ Server</button>
+      </div>
+    </header>
+
+    <div id="serverConfig" class="server-config">
+      <label class="section-label" for="apiUrlInput" style="margin-bottom:0;">
+        <span>Backend API Server URL (for InfinityFree / Hosting)</span>
+      </label>
+      <div class="server-config-row">
+        <input type="url" id="apiUrlInput" placeholder="https://your-backend.onrender.com (or http://127.0.0.1:8765)" />
+        <button id="saveApiBtn" class="btn btn-secondary" style="padding:9px 14px;" type="button">Save</button>
+      </div>
+      <div class="server-config-hint">
+        InfinityFree hosts this HTML page, while the backend URL runs <code>yt-dlp</code> + <code>ffmpeg</code> (e.g. deployed on Render/Koyeb/Railway or locally).
+      </div>
+    </div>
+
+    <div id="offlineBanner" class="banner">
+      <strong>Backend server is offline or not set.</strong>
+      Click <strong>⚙ Server</strong> above to enter your deployed backend URL (e.g. Render/Railway), or run <code>start_downloader.bat</code> locally.
+      Direct file links (e.g. <code>.mp4</code>) still work without a backend.
+    </div>
+
+    <div class="card">
+      <label class="section-label" for="urlInput">
+        <span>Video or Media Link</span>
+        <span id="platformBadge" class="platform-badge">Link</span>
+      </label>
+
+      <div class="url-row">
+        <div class="input-wrap">
+          <input
+            type="url"
+            id="urlInput"
+            placeholder="Paste any link (YouTube, TikTok, Instagram, X, Facebook, direct .mp4, etc.)"
+            autocomplete="off"
+          />
+          <button id="clearBtn" class="clear-btn" title="Clear link" type="button">✕</button>
+        </div>
+        <button id="pasteBtn" class="btn btn-secondary" type="button">Paste</button>
+        <button id="infoBtn" class="btn btn-secondary" type="button">Preview</button>
+      </div>
+
+      <div id="previewBox" class="preview">
+        <img id="previewThumb" alt="Video thumbnail" />
+        <div class="preview-info">
+          <div id="previewTitle" class="preview-title"></div>
+          <div id="previewMeta" class="preview-meta"></div>
+        </div>
+      </div>
+
+      <label class="section-label">
+        <span>Output Type (Default: Video)</span>
+      </label>
+      <div class="mode-tabs" role="tablist">
+        <button id="tabVideo" class="mode-tab active" type="button">🎬 Video (Default)</button>
+        <button id="tabAudio" class="mode-tab" type="button">🎵 Audio Only</button>
+      </div>
+
+      <label class="section-label">
+        <span>Format</span>
+      </label>
+      <div id="formatGrid" class="format-grid"></div>
+
+      <div class="options-row">
+        <div>
+          <label class="section-label" for="qualitySelect"><span>Quality</span></label>
+          <select id="qualitySelect"></select>
+        </div>
+        <div>
+          <label class="section-label" for="customFormatSelect"><span>All Formats (Quick Switch)</span></label>
+          <select id="customFormatSelect">
+            <optgroup label="Video Formats">
+              <option value="video:mp4" selected>MP4 — Standard Video (Default)</option>
+              <option value="video:webm">WEBM — Web Video</option>
+              <option value="video:mkv">MKV — Matroska Video</option>
+              <option value="video:mov">MOV — Apple QuickTime</option>
+              <option value="video:avi">AVI — Classic Video</option>
+              <option value="video:gif">GIF — Animated GIF</option>
+            </optgroup>
+            <optgroup label="Audio Formats">
+              <option value="audio:mp3">MP3 — Standard Audio</option>
+              <option value="audio:mp2">MP2 — MPEG-1 Layer II Audio</option>
+              <option value="audio:m4a">M4A — AAC Audio</option>
+              <option value="audio:wav">WAV — Uncompressed Audio</option>
+              <option value="audio:flac">FLAC — Lossless Audio</option>
+              <option value="audio:ogg">OGG — Vorbis Audio</option>
+              <option value="audio:opus">OPUS — Modern Audio</option>
+              <option value="audio:aac">AAC — Advanced Audio</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <button id="downloadBtn" class="btn btn-primary" type="button">
+        ⬇ Download Video (MP4)
+      </button>
+
+      <div id="progressBox" class="progress-box">
+        <div class="progress-header">
+          <span id="progressStage">Starting...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-sub">
+          <span id="progressDetail">Preparing download...</span>
+          <span id="progressSpeed"></span>
+        </div>
+      </div>
+
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="history-header">
+        <div class="history-title">Recent Downloads</div>
+        <button id="clearHistoryBtn" class="link-btn" type="button">Clear history</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <div class="history-empty">No downloads yet.</div>
+      </div>
+    </div>
+
+    <div class="supported-sites">
+      Supports YouTube, TikTok, Instagram, X/Twitter, Facebook, Reddit, Vimeo, Twitch, SoundCloud, direct media URLs, and 1,000+ other sites via <code>yt-dlp</code> + <code>ffmpeg</code>.
+    </div>
+  </div>
+
+  <script>
+    // Set your deployed backend URL here before uploading to InfinityFree
+    // Example: const DEFAULT_API_URL = "https://your-downloader-api.onrender.com";
+    const DEFAULT_API_URL = "";
+
+    function getApiBase() {
+      const saved = (localStorage.getItem("uvd_api_url") || "").trim().replace(/\/+$/, "");
+      if (saved) return saved;
+      if (DEFAULT_API_URL) return DEFAULT_API_URL.replace(/\/+$/, "");
+      if (window.location.protocol === "file:") return "http://127.0.0.1:8765";
+      const h = window.location.hostname;
+      if (h === "127.0.0.1" || h === "localhost") return "";
+      return "http://127.0.0.1:8765";
+    }
+
+    let API_BASE = getApiBase();
+
+    const VIDEO_FORMATS = [
+      { id: "mp4", label: "MP4", tag: "Default" },
+      { id: "webm", label: "WEBM", tag: "" },
+      { id: "mkv", label: "MKV", tag: "" },
+      { id: "mov", label: "MOV", tag: "" },
+      { id: "avi", label: "AVI", tag: "" },
+      { id: "gif", label: "GIF", tag: "" }
+    ];
+
+    const AUDIO_FORMATS = [
+      { id: "mp3", label: "MP3", tag: "Popular" },
+      { id: "mp2", label: "MP2", tag: "" },
+      { id: "m4a", label: "M4A", tag: "" },
+      { id: "wav", label: "WAV", tag: "" },
+      { id: "flac", label: "FLAC", tag: "" },
+      { id: "ogg", label: "OGG", tag: "" },
+      { id: "opus", label: "OPUS", tag: "" },
+      { id: "aac", label: "AAC", tag: "" }
+    ];
+
+    const VIDEO_QUALITIES = [
+      { value: "best", label: "Best Available" },
+      { value: "2160", label: "2160p (4K)" },
+      { value: "1440", label: "1440p (2K)" },
+      { value: "1080", label: "1080p (Full HD)" },
+      { value: "720", label: "720p (HD)" },
+      { value: "480", label: "480p (SD)" },
+      { value: "360", label: "360p (Low)" }
+    ];
+
+    const AUDIO_QUALITIES = [
+      { value: "320", label: "320 kbps (Best)" },
+      { value: "256", label: "256 kbps (High)" },
+      { value: "192", label: "192 kbps (Standard)" },
+      { value: "128", label: "128 kbps (Compact)" },
+      { value: "96", label: "96 kbps (Small)" }
+    ];
+
+    let state = {
+      mode: "video",      // Default is video
+      format: "mp4",      // Default video format is mp4
+      quality: "best",
+      serverOnline: false,
+      hasFfmpeg: false,
+      activePoll: null
+    };
+
+    const el = {
+      statusPill: document.getElementById("statusPill"),
+      statusText: document.getElementById("statusText"),
+      serverSettingsBtn: document.getElementById("serverSettingsBtn"),
+      serverConfig: document.getElementById("serverConfig"),
+      apiUrlInput: document.getElementById("apiUrlInput"),
+      saveApiBtn: document.getElementById("saveApiBtn"),
+      offlineBanner: document.getElementById("offlineBanner"),
+      urlInput: document.getElementById("urlInput"),
+      clearBtn: document.getElementById("clearBtn"),
+      pasteBtn: document.getElementById("pasteBtn"),
+      infoBtn: document.getElementById("infoBtn"),
+      platformBadge: document.getElementById("platformBadge"),
+      previewBox: document.getElementById("previewBox"),
+      previewThumb: document.getElementById("previewThumb"),
+      previewTitle: document.getElementById("previewTitle"),
+      previewMeta: document.getElementById("previewMeta"),
+      tabVideo: document.getElementById("tabVideo"),
+      tabAudio: document.getElementById("tabAudio"),
+      formatGrid: document.getElementById("formatGrid"),
+      qualitySelect: document.getElementById("qualitySelect"),
+      customFormatSelect: document.getElementById("customFormatSelect"),
+      downloadBtn: document.getElementById("downloadBtn"),
+      progressBox: document.getElementById("progressBox"),
+      progressStage: document.getElementById("progressStage"),
+      progressPct: document.getElementById("progressPct"),
+      progressFill: document.getElementById("progressFill"),
+      progressDetail: document.getElementById("progressDetail"),
+      progressSpeed: document.getElementById("progressSpeed"),
+      errorMsg: document.getElementById("errorMsg"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn")
+    };
+
+    function detectPlatform(url) {
+      try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./, "").toLowerCase();
+        if (host.includes("youtube.com") || host.includes("youtu.be")) return "YouTube";
+        if (host.includes("tiktok.com")) return "TikTok";
+        if (host.includes("instagram.com")) return "Instagram";
+        if (host.includes("facebook.com") || host.includes("fb.watch")) return "Facebook";
+        if (host.includes("twitter.com") || host.includes("x.com")) return "X / Twitter";
+        if (host.includes("reddit.com") || host.includes("redd.it")) return "Reddit";
+        if (host.includes("vimeo.com")) return "Vimeo";
+        if (host.includes("twitch.tv")) return "Twitch";
+        if (host.includes("soundcloud.com")) return "SoundCloud";
+        if (/\.(mp4|webm|mkv|mov|avi|mp3|mp2|wav|m4a|flac|ogg)(\?|$)/i.test(u.pathname)) {
+          return "Direct Media Link";
+        }
+        return host;
+      } catch {
+        return "";
+      }
+    }
+
+    function formatDuration(sec) {
+      if (!sec || isNaN(sec)) return "";
+      sec = Math.floor(sec);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        el.errorMsg.classList.remove("show");
+        el.errorMsg.textContent = "";
+      } else {
+        el.errorMsg.textContent = msg;
+        el.errorMsg.classList.add("show");
+      }
+    }
+
+    function renderFormats() {
+      const list = state.mode === "video" ? VIDEO_FORMATS : AUDIO_FORMATS;
+      el.formatGrid.innerHTML = "";
+      list.forEach((f) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "format-pill" + (state.format === f.id ? " active" : "");
+        btn.innerHTML = f.label + (f.tag ? `<span class="tag">${f.tag}</span>` : "");
+        btn.addEventListener("click", () => {
+          state.format = f.id;
+          syncUI();
+        });
+        el.formatGrid.appendChild(btn);
+      });
+    }
+
+    function renderQualities() {
+      const list = state.mode === "video" ? VIDEO_QUALITIES : AUDIO_QUALITIES;
+      const valid = list.some((q) => q.value === state.quality);
+      if (!valid) state.quality = list[0].value;
+      el.qualitySelect.innerHTML = "";
+      list.forEach((q) => {
+        const opt = document.createElement("option");
+        opt.value = q.value;
+        opt.textContent = q.label;
+        if (q.value === state.quality) opt.selected = true;
+        el.qualitySelect.appendChild(opt);
+      });
+    }
+
+    function syncUI() {
+      el.tabVideo.classList.toggle("active", state.mode === "video");
+      el.tabAudio.classList.toggle("active", state.mode === "audio");
+      renderFormats();
+      renderQualities();
+      el.customFormatSelect.value = `${state.mode}:${state.format}`;
+      const label = state.mode === "video" ? "Video" : "Audio";
+      el.downloadBtn.textContent = `⬇ Download ${label} (${state.format.toUpperCase()})`;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Bad response");
+        const data = await res.json();
+        state.serverOnline = true;
+        state.hasFfmpeg = Boolean(data.ffmpeg);
+        el.statusPill.className = "status-pill online";
+        el.statusText.textContent = data.ffmpeg
+          ? "Server Online (yt-dlp + ffmpeg)"
+          : "Server Online (no ffmpeg)";
+        el.offlineBanner.classList.remove("show");
+      } catch {
+        state.serverOnline = false;
+        el.statusPill.className = "status-pill offline";
+        el.statusText.textContent = "Server Offline";
+        el.offlineBanner.classList.add("show");
+      }
+    }
+
+    async function fetchPreview() {
+      const url = el.urlInput.value.trim();
+      if (!url) return showError("Please paste a link first.");
+      showError("");
+
+      if (!state.serverOnline) {
+        return showError("Start the local backend (start_downloader.bat) to preview links.");
+      }
+
+      el.infoBtn.disabled = true;
+      el.infoBtn.textContent = "Loading...";
+      try {
+        const res = await fetch(`${API_BASE}/api/info`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load link info.");
+
+        el.previewTitle.textContent = data.title || url;
+        const parts = [];
+        if (data.extractor) parts.push(data.extractor);
+        if (data.uploader) parts.push(data.uploader);
+        if (data.duration) parts.push(formatDuration(data.duration));
+        el.previewMeta.textContent = parts.join(" • ") || "Ready to download";
+
+        if (data.thumbnail) {
+          el.previewThumb.src = data.thumbnail;
+          el.previewThumb.style.display = "block";
+        } else {
+          el.previewThumb.style.display = "none";
+        }
+        el.previewBox.classList.add("show");
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        el.infoBtn.disabled = false;
+        el.infoBtn.textContent = "Preview";
+      }
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("uvd_history") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryItem(item) {
+      const list = loadHistory();
+      list.unshift(item);
+      localStorage.setItem("uvd_history", JSON.stringify(list.slice(0, 15)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      el.historyList.innerHTML = "";
+      if (!list.length) {
+        el.historyList.innerHTML = '<div class="history-empty">No downloads yet.</div>';
+        return;
+      }
+      list.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        row.innerHTML = `
+          <div class="history-item-info">
+            <div class="history-item-name" title="${item.filename}">${item.filename}</div>
+            <div class="history-item-meta">
+              <span class="fmt-chip">${item.format}</span>
+              ${new Date(item.time).toLocaleTimeString()}
+            </div>
+          </div>
+          <button class="btn btn-secondary" style="padding:7px 11px;font-size:0.8rem;" type="button">Use Link</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          el.urlInput.value = item.url;
+          onUrlChange();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        el.historyList.appendChild(row);
+      });
+    }
+
+    async function startDownload() {
+      const url = el.urlInput.value.trim();
+      if (!url) return showError("Please paste a valid link.");
+      showError("");
+
+      // Fallback if backend is offline and URL is a direct media link
+      if (!state.serverOnline) {
+        if (/\.(mp4|webm|mkv|mov|avi|mp3|mp2|wav|m4a|flac|ogg|gif)(\?|$)/i.test(url)) {
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "";
+          a.target = "_blank";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          return;
+        }
+        return showError(
+          "Local server is offline. Run start_downloader.bat first so links like YouTube/TikTok and format conversion (MP4, MP3, MP2, etc.) can work."
+        );
+      }
+
+      if (state.activePoll) {
+        clearInterval(state.activePoll);
+        state.activePoll = null;
+      }
+
+      el.downloadBtn.disabled = true;
+      el.progressBox.classList.add("show");
+      el.progressStage.textContent = "Starting download...";
+      el.progressPct.textContent = "0%";
+      el.progressFill.style.width = "0%";
+      el.progressDetail.textContent = "Contacting server...";
+      el.progressSpeed.textContent = "";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/download`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            mode: state.mode,
+            format: state.format,
+            quality: state.quality
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to start download.");
+
+        const jobId = data.job_id;
+        state.activePoll = setInterval(async () => {
+          try {
+            const sRes = await fetch(`${API_BASE}/api/status/${jobId}`, { cache: "no-store" });
+            const job = await sRes.json();
+
+            const pct = Math.max(0, Math.min(100, Math.round(job.progress || 0)));
+            el.progressFill.style.width = `${pct}%`;
+            el.progressPct.textContent = `${pct}%`;
+            el.progressStage.textContent = job.stage || job.status;
+            el.progressDetail.textContent = job.filename || job.detail || "";
+            el.progressSpeed.textContent = [job.speed, job.eta ? `ETA ${job.eta}` : ""]
+              .filter(Boolean)
+              .join(" • ");
+
+            if (job.status === "done") {
+              clearInterval(state.activePoll);
+              state.activePoll = null;
+              el.downloadBtn.disabled = false;
+              el.progressStage.textContent = "Done! Saving file...";
+              el.progressFill.style.width = "100%";
+              el.progressPct.textContent = "100%";
+
+              saveHistoryItem({
+                url,
+                filename: job.filename || `download.${state.format}`,
+                format: state.format,
+                time: Date.now()
+              });
+
+              // Trigger browser download
+              const dlLink = document.createElement("a");
+              dlLink.href = `${API_BASE}/api/file/${jobId}`;
+              dlLink.download = job.filename || "";
+              document.body.appendChild(dlLink);
+              dlLink.click();
+              dlLink.remove();
+            } else if (job.status === "error") {
+              clearInterval(state.activePoll);
+              state.activePoll = null;
+              el.downloadBtn.disabled = false;
+              el.progressBox.classList.remove("show");
+              showError(job.error || "Download failed.");
+            }
+          } catch (pollErr) {
+            clearInterval(state.activePoll);
+            state.activePoll = null;
+            el.downloadBtn.disabled = false;
+            showError("Lost connection to local server.");
+          }
+        }, 700);
+      } catch (err) {
+        el.downloadBtn.disabled = false;
+        el.progressBox.classList.remove("show");
+        showError(err.message);
+      }
+    }
+
+    function onUrlChange() {
+      const val = el.urlInput.value.trim();
+      el.clearBtn.classList.toggle("show", val.length > 0);
+      const platform = detectPlatform(val);
+      if (platform) {
+        el.platformBadge.textContent = platform;
+        el.platformBadge.classList.add("show");
+      } else {
+        el.platformBadge.classList.remove("show");
+      }
+    }
+
+    // Event bindings
+    el.urlInput.addEventListener("input", onUrlChange);
+    el.urlInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startDownload();
+    });
+
+    el.clearBtn.addEventListener("click", () => {
+      el.urlInput.value = "";
+      el.previewBox.classList.remove("show");
+      showError("");
+      onUrlChange();
+      el.urlInput.focus();
+    });
+
+    el.pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          el.urlInput.value = text.trim();
+          onUrlChange();
+        }
+      } catch {
+        showError("Clipboard permission blocked. Press Ctrl+V inside the link box.");
+      }
+    });
+
+    el.infoBtn.addEventListener("click", fetchPreview);
+    el.downloadBtn.addEventListener("click", startDownload);
+
+    el.tabVideo.addEventListener("click", () => {
+      state.mode = "video";
+      if (!VIDEO_FORMATS.some((f) => f.id === state.format)) state.format = "mp4";
+      syncUI();
+    });
+
+    el.tabAudio.addEventListener("click", () => {
+      state.mode = "audio";
+      if (!AUDIO_FORMATS.some((f) => f.id === state.format)) state.format = "mp3";
+      syncUI();
+    });
+
+    el.qualitySelect.addEventListener("change", () => {
+      state.quality = el.qualitySelect.value;
+    });
+
+    el.customFormatSelect.addEventListener("change", () => {
+      const [mode, fmt] = el.customFormatSelect.value.split(":");
+      state.mode = mode;
+      state.format = fmt;
+      syncUI();
+    });
+
+    el.clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem("uvd_history");
+      renderHistory();
+    });
+
+    el.serverSettingsBtn.addEventListener("click", () => {
+      el.apiUrlInput.value = localStorage.getItem("uvd_api_url") || DEFAULT_API_URL || "";
+      el.serverConfig.classList.toggle("show");
+    });
+
+    el.saveApiBtn.addEventListener("click", () => {
+      const val = el.apiUrlInput.value.trim().replace(/\/+$/, "");
+      if (val) {
+        localStorage.setItem("uvd_api_url", val);
+      } else {
+        localStorage.removeItem("uvd_api_url");
+      }
+      API_BASE = getApiBase();
+      el.serverConfig.classList.remove("show");
+      checkHealth();
+    });
+
+    // Init
+    syncUI();
+    renderHistory();
+    checkHealth();
+    setInterval(checkHealth, 6000);
+  </script>
+</body>
+</html>
