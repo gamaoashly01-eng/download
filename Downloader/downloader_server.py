@@ -39,7 +39,23 @@ JOBS_LOCK = threading.Lock()
 
 
 def find_ffmpeg() -> str | None:
-    return shutil.which("ffmpeg")
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    # Check common Windows install locations (e.g. WinGet) if PATH hasn't refreshed
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    candidates = [
+        Path(local_app) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe",
+        Path("C:/ffmpeg/bin/ffmpeg.exe"),
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+    try:
+        import imageio_ffmpeg  # type: ignore
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
 
 
 def find_ytdlp_cmd() -> list[str] | None:
@@ -136,26 +152,30 @@ def download_direct_url(job_id: str, url: str, temp_dir: Path) -> Path:
             )
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as f:
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype.startswith("text/") or ctype in {"application/xhtml+xml", "application/json", "application/xml"}:
+            raise ValueError(f"URL returned {ctype or 'HTML'}, not a direct media file")
         total = int(resp.headers.get("Content-Length") or 0)
         downloaded = 0
         start = time.time()
-        while True:
-            chunk = resp.read(65536)
-            if not chunk:
-                break
-            f.write(chunk)
-            downloaded += len(chunk)
-            if total > 0:
-                pct = min(90, int(downloaded * 90 / total))
-                elapsed = max(0.1, time.time() - start)
-                speed_mb = (downloaded / (1024 * 1024)) / elapsed
-                update_job(
-                    job_id,
-                    progress=pct,
-                    speed=f"{speed_mb:.2f} MB/s",
-                    detail=raw_name,
-                )
+        with open(out_path, "wb") as f:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                f.write(chunk)
+                downloaded += len(chunk)
+                if total > 0:
+                    pct = min(90, int(downloaded * 90 / total))
+                    elapsed = max(0.1, time.time() - start)
+                    speed_mb = (downloaded / (1024 * 1024)) / elapsed
+                    update_job(
+                        job_id,
+                        progress=pct,
+                        speed=f"{speed_mb:.2f} MB/s",
+                        detail=raw_name,
+                    )
     return out_path
 
 
@@ -182,6 +202,9 @@ def run_download_job(job_id: str, url: str, mode: str, fmt: str, quality: str):
                 out_tmpl,
             ]
 
+            if ffmpeg_path:
+                cmd += ["--ffmpeg-location", ffmpeg_path]
+
             if mode == "audio" or fmt in AUDIO_FORMATS:
                 cmd += ["-f", "bestaudio/best"]
                 # Formats natively supported by yt-dlp --audio-format
@@ -194,11 +217,34 @@ def run_download_job(job_id: str, url: str, mode: str, fmt: str, quality: str):
                 if quality.isdigit():
                     q = int(quality)
                     if ffmpeg_path:
-                        fmt_sel = f"bestvideo[height<={q}]+bestaudio/best[height<={q}]/best"
+                        if fmt in {"mp4", "mov"}:
+                            fmt_sel = (
+                                f"bestvideo[height<={q}][vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
+                                f"bestvideo[height<={q}]+bestaudio[ext=m4a]/"
+                                f"bestvideo[height<={q}]+bestaudio/"
+                                f"best[height<={q}][acodec!=none][vcodec!=none]/best[acodec!=none]/best"
+                            )
+                        else:
+                            fmt_sel = f"bestvideo[height<={q}]+bestaudio/best[height<={q}][acodec!=none][vcodec!=none]/best"
                     else:
-                        fmt_sel = f"best[height<={q}][ext=mp4]/best[height<={q}]/best"
+                        fmt_sel = (
+                            f"best[height<={q}][ext=mp4][acodec!=none][vcodec!=none]/"
+                            f"best[height<={q}][acodec!=none][vcodec!=none]/"
+                            f"best[acodec!=none][vcodec!=none]/best"
+                        )
                 else:
-                    fmt_sel = "bestvideo+bestaudio/best" if ffmpeg_path else "best[ext=mp4]/best"
+                    if ffmpeg_path:
+                        if fmt in {"mp4", "mov"}:
+                            fmt_sel = (
+                                "bestvideo[vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
+                                "bestvideo+bestaudio[ext=m4a]/"
+                                "bestvideo+bestaudio/"
+                                "best[acodec!=none][vcodec!=none]/best"
+                            )
+                        else:
+                            fmt_sel = "bestvideo+bestaudio/best[acodec!=none][vcodec!=none]/best"
+                    else:
+                        fmt_sel = "best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]/best"
                 cmd += ["-f", fmt_sel]
                 if ffmpeg_path and fmt in {"mp4", "mkv", "webm"}:
                     cmd += ["--merge-output-format", fmt]
